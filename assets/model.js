@@ -1,5 +1,7 @@
 ((root)=>{
  'use strict';
+ // 2026-12-01: who ran it (parents signed in with name + number, else the therapist), for the day-by-day report.
+ const whoRuns=()=>{try{return JSON.parse(globalThis.localStorage?.getItem('speech-entry-v1'))?.mode==='parent'?'parents':'therapist';}catch{return 'therapist';}};
  const KEY='follow-direction-children-v1';
  const clone=x=>JSON.parse(JSON.stringify(x));
  const nameKey=x=>x.normalize('NFKC').trim().toLocaleLowerCase();
@@ -49,7 +51,7 @@
    const pool=this.bank.items.filter(i=>i.phase===mode&&(!group||i.group===group)).map(i=>i.id);
    const items=options.items?options.items.filter(id=>pool.includes(id)):pool;
    if(!['screen','practice'].includes(mode)||!items.length)throw Error('لا توجد مهام.');
-   this.commit(d=>{const session={id:crypto.randomUUID(),mode,group:group||null,started:new Date().toISOString(),items,results:[],helped:false,selection:[],ended:false,complete:false};if(Number.isInteger(options.day))Object.assign(session,{day:options.day,step:options.step});if(mode==='practice'&&SUPPORT.includes(options.support))session.support=options.support;d.children.find(c=>c.id===d.active).sessions.push(session);});return this.draft();
+   this.commit(d=>{const session={by:whoRuns(),id:crypto.randomUUID(),mode,group:group||null,started:new Date().toISOString(),items,results:[],helped:false,selection:[],ended:false,complete:false};if(Number.isInteger(options.day))Object.assign(session,{day:options.day,step:options.step});if(mode==='practice'&&SUPPORT.includes(options.support))session.support=options.support;d.children.find(c=>c.id===d.active).sessions.push(session);});return this.draft();
   }
   // Up to two directions the child last missed or needed help with come back first (repetition),
   // then the least-practised ones, so short daily sets still move through the whole skill.
@@ -58,16 +60,18 @@
    const pool=this.bank.items.filter(i=>i.phase==='practice'&&i.group===group).map((i,order)=>({id:i.id,order,n:tally.get(i.id)||0,last:last.get(i.id)}));
    const again=pool.filter(x=>x.last&&x.last.outcome!=='independent').sort((a,b)=>String(b.last.at).localeCompare(String(a.last.at))).slice(0,Math.min(2,count-1)).map(x=>x.id);
    return [...again,...pool.filter(x=>!again.includes(x.id)).sort((a,b)=>a.n-b.n||a.order-b.order).slice(0,count-again.length).map(x=>x.id)];}
-  program(){const p=this.active()?.program;return {done:{...p?.done},unlocked:{...p?.unlocked},...(p?.rounds?{rounds:p.rounds.map(r=>[...r])}:{})};}
+  // v:2 = the suite road (review every 4 skills). A road with saved progress and no v keeps the old layout.
+  program(){const p=this.active()?.program,fresh=!p||(!Object.keys(p.done||{}).length&&!p.rounds?.length);return {done:{...p?.done},unlocked:{...p?.unlocked},...(p?.rounds?{rounds:p.rounds.map(r=>[...r])}:{}),...((p?.v??(fresh?2:undefined))===2?{v:2}:{}),...(p?.extra?{extra:p.extra.map(x=>({after:x.after,groups:[...x.groups]}))}:{})};}
+  addRepeat(after,groups){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{},v:2};c.program.extra||=[];if(!c.program.extra.some(x=>x.after===after))c.program.extra.push({after,groups:[...groups]});});}
   startRound(groups){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{}};(c.program.rounds||=[]).push([...groups]);});}
   // The active child's intervention plan; saving returns false when it could not be stored (another tab, full storage).
   intervention(){const p=this.active()?.intervention;return p?clone(p):null;}
   saveIntervention(plan){try{this.commit(d=>{const c=d.children.find(c=>c.id===d.active);if(!c)throw Error('اختر حسابًا.');c.intervention=clone(plan);});return true;}catch{return false;}}
   mastered(child=this.active()){return mastered(child,this.bank);}
   support(group,child=this.active()){return support(child,this.bank,group);}
-  markStep(day,step){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{}};c.program.done[day+':'+step]||=new Date().toISOString();});}
+  markStep(day,step){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{},v:2};if(c.program.v===undefined&&!Object.keys(c.program.done).length&&!c.program.rounds?.length)c.program.v=2;c.program.done[day+':'+step]||=new Date().toISOString();});}
   unlockDay(day,open=true){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{}};if(open)c.program.unlocked[day]=true;else delete c.program.unlocked[day];});}
-  recordGame(group,rounds,firstTry){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.games||=[];c.games.push({group,at:new Date().toISOString(),rounds,firstTry});if(c.games.length>2000)c.games.splice(0,c.games.length-2000);});}
+  recordGame(group,rounds,firstTry){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.games||=[];c.games.push({group,at:new Date().toISOString(),rounds,firstTry,by:whoRuns()});if(c.games.length>2000)c.games.splice(0,c.games.length-2000);});}
   // Picture cards are a cue: showing them records help for the current item.
   showPictures(){this.change(s=>{s.helped=true;s.pictures=true;});}
   change(fn){this.commit(d=>{const s=d.children.find(c=>c.id===d.active).sessions.find(s=>!s.ended);if(!s)throw Error('لا توجد جلسة نشطة.');fn(s);});}

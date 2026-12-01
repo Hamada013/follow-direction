@@ -44,3 +44,15 @@ test('mastery needs 8 of the last 10 independent on two days; support fades; mis
  again.startRound(['two']);assert.deepEqual(again.program().rounds,[['two']]);assert.doesNotThrow(()=>M.validate(JSON.parse(mem.get(M.KEY)),bank));
  assert.equal(again.active().sessions[0].support,'delay');
 });
+
+// 2026-12-01: the suite road (v:2) — a review day after every 4 skills, «نعيد» days after a review; saved roads keep their layout.
+test('suite road: review every 4 skills, repeat days, old roads unchanged', () => {
+  const PR = require('../assets/program.js');
+  const v2 = PR.days({ done: {}, unlocked: {}, v: 2 });
+  assert.equal(v2.length, 14);
+  assert.deepEqual(v2.map((d, i) => d.kind === 'review' ? i : -1).filter(i => i >= 0), [4, 9, 13]);
+  assert.ok(v2[4].steps.every(s => s.type === 'game') && v2[4].steps.length === 4);
+  const withRepeat = PR.days({ done: {}, unlocked: {}, v: 2, extra: [{ after: 4, groups: ['one'] }] });
+  assert.equal(withRepeat[5].kind, 'repeat'); assert.deepEqual(withRepeat[5].steps.map(s => s.type), ['practice', 'game']);
+  assert.equal(PR.days({ done: { '0:0': 'x' }, unlocked: {} }).length, PR.DAYS.length);
+});

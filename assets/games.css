@@ -295,3 +295,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media print{.print-only{display:inline}.compare-table select,.compare-table input{display:none}.compare-table{min-width:0;font-size:12px}.compare-filters{display:none}}
 @media(max-width:420px){.profile-fields{grid-template-columns:1fr}}
 #compare-open{display:flex;align-items:center;gap:8px;margin:auto;border:1px solid #dceaf4;border-radius:16px;padding:10px 18px;font-weight:700}
+/* 2026-12-01: review days (gold) and «نعيد» days (red) on the road. */
+.station.kind-review .dot{border-color:#eab308;background:#fefce8}
+.station.kind-repeat .dot{border-color:#ef4444;background:#fef2f2}
+.station.kind-review .station-label{color:#854d0e}.station.kind-repeat .station-label{color:#991b1b}
