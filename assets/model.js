@@ -28,11 +28,16 @@
    if(c.games!==undefined&&(!Array.isArray(c.games)||c.games.length>2000||!c.games.every(g=>g&&bank.groups.some(x=>x.id===g.group)&&Number.isInteger(g.rounds)&&Number.isInteger(g.firstTry)&&g.firstTry>=0&&g.firstTry<=g.rounds)))throw Error('بيانات الألعاب غير صالحة.');
    // The therapist's intervention plan (assets/intervention.js): chosen short-term goals with their ratings.
    if(c.intervention!==undefined&&!validPlan(c.intervention))throw Error('بيانات خطة التدخل غير صالحة.');
-   if(c.program!==undefined&&(!c.program||typeof c.program.done!=='object'||typeof c.program.unlocked!=='object'||c.program.rounds!==undefined&&(!Array.isArray(c.program.rounds)||!c.program.rounds.every(r=>Array.isArray(r)&&r.length&&r.every(g=>bank.groups.some(x=>x.id===g))))))throw Error('بيانات الخطة اليومية غير صالحة.');
+   if(c.program!==undefined&&(!c.program||typeof c.program.done!=='object'||typeof c.program.unlocked!=='object'||c.program.v===3&&!(Array.isArray(c.program.first)&&c.program.first.length&&c.program.first.every(g=>bank.groups.some(x=>x.id===g)))||c.program.rounds!==undefined&&(!Array.isArray(c.program.rounds)||!c.program.rounds.every(r=>Array.isArray(r)&&r.length&&r.every(g=>bank.groups.some(x=>x.id===g))))))throw Error('بيانات الخطة اليومية غير صالحة.');
   }
   if(d.active!==null&&!ids.has(d.active))throw Error('الحساب النشط غير موجود.');
   return d;
  }
+ // The skills of the child's plan in road order, or null without a plan (then the road is the whole ladder).
+ const ladder=()=>root.FollowProgram||(typeof require!=='undefined'?require('./program.js'):null);
+ function planRoad(c){const skills=c?.intervention&&root.InterventionGoals?.skillsOf?.(c.intervention),road=skills?.length?ladder().inOrder(skills):[];return road.length?road:null;}
+ // A road with nothing done yet starts here, in today's model.
+ function begin(c){c.program||={done:{},unlocked:{}};const p=c.program;if(p.v===3||Object.keys(p.done).length||p.rounds?.length)return;const plan=planRoad(c);if(plan)Object.assign(p,{v:3,first:plan});else p.v=2;}
  class Store{
   constructor(storage,bank){this.storage=storage;this.bank=bank;this.raw=storage.getItem(KEY);this.data=this.raw?validate(JSON.parse(this.raw),bank):{schema:1,revision:0,active:null,children:[],deletedChildren:{}};}
   active(){return this.data.children.find(c=>c.id===this.data.active)||null;}
@@ -41,7 +46,7 @@
    const next=clone(this.data);fn(next);next.revision++;validate(next,this.bank);const raw=JSON.stringify(next);this.storage.setItem(KEY,raw);this.data=next;this.raw=raw;return this.active();
   }
   // New accounts may carry gender and birth date; an existing account only gains what it lacks.
-  signIn(name,profile={}){name=String(name).trim();if(!name||name.length>60)throw Error('أدخل اسمًا من ١ إلى ٦٠ حرفًا.');const extra=cleanProfile(profile);return this.commit(d=>{let c=d.children.find(c=>nameKey(c.name)===nameKey(name));if(!c){c={id:crypto.randomUUID(),name,role:'child',created:new Date().toISOString(),sessions:[]};d.children.push(c);}for(const [k,v]of Object.entries(extra))if(c[k]===undefined)c[k]=v;d.active=c.id;});}
+  signIn(name,profile={}){name=String(name).trim();if(!name||name.length>60)throw Error('أدخل اسمًا من 1 إلى 60 حرفًا.');const extra=cleanProfile(profile);return this.commit(d=>{let c=d.children.find(c=>nameKey(c.name)===nameKey(name));if(!c){c={id:crypto.randomUUID(),name,role:'child',created:new Date().toISOString(),sessions:[]};d.children.push(c);}for(const [k,v]of Object.entries(extra))if(c[k]===undefined)c[k]=v;d.active=c.id;});}
   // Sets or clears gender and birth date for one child; an empty value clears it.
   setProfile(id,profile){const extra=cleanProfile(profile,true);return this.commit(d=>{const c=d.children.find(c=>c.id===id);if(!c||retired(c))throw Error('الحساب غير موجود.');for(const [k,v]of Object.entries(extra)){if(v===null)delete c[k];else c[k]=v;}});}
   select(id){return this.commit(d=>{if(!d.children.some(c=>c.id===id))throw Error('الحساب غير موجود.');d.active=id;});}
@@ -61,16 +66,20 @@
    const again=pool.filter(x=>x.last&&x.last.outcome!=='independent').sort((a,b)=>String(b.last.at).localeCompare(String(a.last.at))).slice(0,Math.min(2,count-1)).map(x=>x.id);
    return [...again,...pool.filter(x=>!again.includes(x.id)).sort((a,b)=>a.n-b.n||a.order-b.order).slice(0,count-again.length).map(x=>x.id)];}
   // v:2 = the suite road (review every 4 skills). A road with saved progress and no v keeps the old layout.
-  program(){const p=this.active()?.program,fresh=!p||(!Object.keys(p.done||{}).length&&!p.rounds?.length);return {done:{...p?.done},unlocked:{...p?.unlocked},...(p?.rounds?{rounds:p.rounds.map(r=>[...r])}:{}),...((p?.v??(fresh?2:undefined))===2?{v:2}:{}),...(p?.extra?{extra:p.extra.map(x=>({after:x.after,groups:[...x.groups]}))}:{})};}
-  addRepeat(after,groups){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{},v:2};c.program.extra||=[];if(!c.program.extra.some(x=>x.after===after))c.program.extra.push({after,groups:[...groups]});});}
-  startRound(groups){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{}};(c.program.rounds||=[]).push([...groups]);});}
+  // v:3 = the road of the child's own plan: its goals' skills, easiest first. It is fixed once the first step is done.
+  program(){const p=this.active()?.program;
+   if(p?.v===3)return {done:{...p.done},unlocked:{...p.unlocked},v:3,first:[...p.first],...(p.rounds?{rounds:p.rounds.map(r=>[...r])}:{}),...(p.extra?{extra:p.extra.map(x=>({after:x.after,groups:[...x.groups]}))}:{})};
+   const plan=planRoad(this.active());if(plan&&!Object.keys(p?.done||{}).length&&!p?.rounds?.length)return {done:{},unlocked:{...p?.unlocked},v:3,first:plan};
+   const fresh=!p||(!Object.keys(p.done||{}).length&&!p.rounds?.length);return {done:{...p?.done},unlocked:{...p?.unlocked},...(p?.rounds?{rounds:p.rounds.map(r=>[...r])}:{}),...((p?.v??(fresh?2:undefined))===2?{v:2}:{}),...(p?.extra?{extra:p.extra.map(x=>({after:x.after,groups:[...x.groups]}))}:{})};}
+  addRepeat(after,groups){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);begin(c);c.program.extra||=[];if(!c.program.extra.some(x=>x.after===after))c.program.extra.push({after,groups:[...groups]});});}
+  startRound(groups){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);begin(c);(c.program.rounds||=[]).push([...groups]);});}
   // The active child's intervention plan; saving returns false when it could not be stored (another tab, full storage).
   intervention(){const p=this.active()?.intervention;return p?clone(p):null;}
   saveIntervention(plan){try{this.commit(d=>{const c=d.children.find(c=>c.id===d.active);if(!c)throw Error('اختر حسابًا.');c.intervention=clone(plan);});return true;}catch{return false;}}
   mastered(child=this.active()){return mastered(child,this.bank);}
   support(group,child=this.active()){return support(child,this.bank,group);}
-  markStep(day,step){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{},v:2};if(c.program.v===undefined&&!Object.keys(c.program.done).length&&!c.program.rounds?.length)c.program.v=2;c.program.done[day+':'+step]||=new Date().toISOString();});}
-  unlockDay(day,open=true){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.program||={done:{},unlocked:{}};if(open)c.program.unlocked[day]=true;else delete c.program.unlocked[day];});}
+  markStep(day,step){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);begin(c);c.program.done[day+':'+step]||=new Date().toISOString();});}
+  unlockDay(day,open=true){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);begin(c);if(open)c.program.unlocked[day]=true;else delete c.program.unlocked[day];});}
   recordGame(group,rounds,firstTry){this.commit(d=>{const c=d.children.find(c=>c.id===d.active);c.games||=[];c.games.push({group,at:new Date().toISOString(),rounds,firstTry,by:whoRuns()});if(c.games.length>2000)c.games.splice(0,c.games.length-2000);});}
   // Picture cards are a cue: showing them records help for the current item.
   showPictures(){this.change(s=>{s.helped=true;s.pictures=true;});}

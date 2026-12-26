@@ -10,7 +10,7 @@
     const APP = {
         id: 'follow-direction', name: 'اتبع التعليمات', therapistKey: 'follow-direction-therapist-v1', unlocksLevels: true,
         progress: () => root.FollowProgress, font: 'system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif', pdfLibrary: 'assets/jspdf.umd.min.js',
-        rule: '8 من آخر 10 تعليمات بدون مساعدة في يومين على الأقل'
+        rule: '8 من آخر 10 وحده في يومين'
     };
     const SOURCES = {
         'asha-sld': {
@@ -149,7 +149,12 @@
         }
         return out.slice(0, limit);
     }
-    const api = { APP, SOURCES, GOALS, PLANS, LEVELS, ACHIEVED, MEASURES, estimate, suggest, short: id => byId.get(id) || null };
+    /* The road follows the plan: the skill (assets/program.js) each goal practises. L6 is daily life, outside the road. */
+    const SKILL = { 'S1.1': 'one', 'S1.2': 'one', 'S1.3': 'objects', 'S1.4': 'function', 'S2.1': 'attributes', 'S2.2': 'attributes', 'S2.3': 'attributes', 'S2.4': 'quantity',
+        'S3.1': 'space', 'S3.2': 'space', 'S3.3': 'space', 'S4.1': 'two', 'S4.2': 'order', 'S4.3': 'play', 'S4.4': 'three', 'S5.1': 'condition', 'S5.2': 'condition' };
+    /** The skills of the plan's goals that are not achieved yet, each once. */
+    const skillsOf = plan => [...new Set((plan?.goals || []).filter(goal => !goal.achieved && !(goal.rating >= ACHIEVED)).map(goal => SKILL[goal.id]).filter(Boolean))];
+    const api = { SKILL, skillsOf, APP, SOURCES, GOALS, PLANS, LEVELS, ACHIEVED, MEASURES, estimate, suggest, short: id => byId.get(id) || null };
     if (typeof module !== 'undefined') module.exports = api;
     root.InterventionGoals = api;
 })(globalThis);

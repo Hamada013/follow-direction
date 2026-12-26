@@ -29,8 +29,8 @@ body[data-view=game],body[data-view=task]{padding-bottom:env(safe-area-inset-bot
 .tab svg{width:24px;height:24px;flex:none}
 .tab span{line-height:1.25;text-align:center;overflow-wrap:anywhere}
 .tab[aria-current=page]{color:#22445a;background:#e6f4ec}
-.tab.therapist{color:#8a7a5a}
-.tab.therapist[aria-pressed=true]{color:#8b6514;background:#fff3d6;box-shadow:inset 0 0 0 1px #efd59a}
+.tab.therapist{color:#5b3fa0}
+.tab.therapist[aria-pressed=true]{color:#5b3fa0;background:#efe9fc;box-shadow:inset 0 0 0 1px #cfc0f0}
 .form-error{color:#a74e47;min-height:1.8em;margin:6px 0 0}
 #therapist-code{letter-spacing:.4em;text-align:center;font-size:22px;direction:ltr}
 
@@ -158,3 +158,27 @@ dialog.print-dialog::backdrop{background:#0f172a55;backdrop-filter:blur(4px)}
 .print-choice[aria-pressed=true]{border-color:#0284c7;background:#f0f9ff}
 .print-choice[aria-pressed=true] .print-tick{border-color:#0284c7;background:#0284c7;color:#fff}
 .account-compare{padding:0 20px 16px}
+/* 2026-12-26: the therapist card and the room kept for the footer belong to the home screen; every other screen uses the
+   whole window. On a phone held upright the choices of a game stand two by two, big enough for a small hand. */
+body[data-view]:not([data-view=home])>.suite-card,body[data-view]:not([data-view=home]) .suite-card{display:none!important}
+html.suite-footer-on body[data-view]:not([data-view=home]){padding-bottom:env(safe-area-inset-bottom,0px)}
+@container (orientation:portrait){
+ .game[data-game=find] .cards{max-width:min(100%,360px)}
+ .game[data-game=find] .card-choice{width:min(160px,45cqw,38cqh)}
+ .sky{flex-wrap:wrap;max-width:360px;gap:14px 10px}
+ .balloon{width:min(130px,38cqw,30cqh)}.balloon.small{width:min(84px,25cqw,20cqh);margin-inline:min(23px,6.5cqw)}
+ .bear{width:min(340px,86cqw,80cqh)}
+ .need .friend{width:min(240px,58cqw,48cqh)}
+}
+.room .ref>.placed{padding:0;border:0;min-width:0}
+.game[data-game=feed] .plate .fruit{width:27%}
+
+/* Report: goals suggested for the next step in purple, chart letters without an outline */
+.voc-status[data-state="suggested"]{background:#f1ecfb;color:#5b3fa3}
+.voc-plan-group[data-state="suggested"]{background:#f8f5fe;border-color:#d9cdf3}
+.voc-plan-group[data-state="suggested"] h4{color:#5b3fa3}
+svg text{stroke:none}
+/* The four answer buttons stay on one row */
+.task .ratings{flex-wrap:nowrap;gap:clamp(6px,2vw,12px)}
+.task .ratings button:not(.primary){flex:0 1 70px;min-width:48px}
+@media(min-width:760px){.overview .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}

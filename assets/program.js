@@ -24,18 +24,18 @@
  // 2026-12-01 (suite model, roads started from now on, program.v===2): round 1 has a review day after every 4 skills
  // (the games of those skills only); the last review covers the last 3, as before. Saved roads (no v) keep their layout.
  const CHUNK=4;
- function round1V2(){
+ function round1V2(order=ORDER){
   const out=[];let since=[];
-  ORDER.forEach((group,i)=>{
-   out.push({steps:i===0?[practice(group),game(group)]:[game(ORDER[i-1],true),practice(group),game(group)],focus:group});since.push(group);
-   if(since.length===CHUNK||i===ORDER.length-1){out.push({steps:since.map(g=>game(g)),focus:null,kind:'review'});since=[];}
+  order.forEach((group,i)=>{
+   out.push({steps:i===0?[practice(group),game(group)]:[game(order[i-1],true),practice(group),game(group)],focus:group});since.push(group);
+   if(since.length===CHUNK||i===order.length-1){out.push({steps:since.map(g=>game(g)),focus:null,kind:'review'});since=[];}
   });
   return out;
  }
  // Every day of the road: {round, steps, focus, kind?}. Round numbers start at 1.
  // program.extra: [{after, groups}] — «نعيد» days added right after a review for the skills missed in it.
  function days(program){
-  const out=program?.v===2?round1V2().map(d=>({round:1,...d})):DAYS.map((steps,i)=>({round:1,steps,focus:ORDER[i]||null,...(i===DAYS.length-1?{kind:'review'}:{})}));
+  const out=program?.v===3?round1V2(program.first).map(d=>({round:1,...d})):program?.v===2?round1V2().map(d=>({round:1,...d})):DAYS.map((steps,i)=>({round:1,steps,focus:ORDER[i]||null,...(i===DAYS.length-1?{kind:'review'}:{})}));
   (program?.rounds||[]).forEach((groups,r)=>{const list=roundDays(groups);list.forEach((steps,i)=>out.push({round:r+2,steps,focus:i<list.length-1?groups[Math.floor(i/2)]:null,...(i===list.length-1?{kind:'review'}:{})}));});
   for(const x of program?.extra||[])if(out[x.after])out.splice(x.after+1,0,{round:out[x.after].round,steps:x.groups.flatMap(g=>[practice(g),game(g)]),focus:x.groups[0],kind:'repeat',groups:[...x.groups]});
   return out;
@@ -69,7 +69,9 @@
  function roundRange(program,round){const all=days(program),first=all.findIndex(d=>d.round===round);return [first,first+all.filter(d=>d.round===round).length];}
  const roundDone=program=>{const all=days(program);return isDayDone(program,all.length-1);};
  // The skills the next round should repeat, in road order, or [] when every skill is mastered.
+ // v:3 (2026-12-26): the road is the child's plan: round 1 walks the skills of its goals (`first`), easiest first.
+ const inOrder=groups=>ORDER.filter(g=>groups.includes(g));
  const nextRound=(program,mastered)=>roundDone(program)?ORDER.filter(g=>!mastered.has(g)):null;
- const api={ORDER,DAYS,COUNT,CHUNK,kind,days,roundDays,isStepDone,isDayDone,lockReason,currentDay,nextStep,daysDone,focus,roundCount,roundOf,roundRange,roundDone,nextRound};
+ const api={inOrder,ORDER,DAYS,COUNT,CHUNK,kind,days,roundDays,isStepDone,isDayDone,lockReason,currentDay,nextStep,daysDone,focus,roundCount,roundOf,roundRange,roundDone,nextRound};
  if(typeof module!=='undefined')module.exports=api;else root.FollowProgram=api;
 })(globalThis);

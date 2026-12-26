@@ -15,7 +15,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .splash-inner p{color:#5c7285;font-size:20px;animation:rise .6s .7s both}
 .splash-dots{display:flex;gap:8px;justify-content:center}
 .splash-dots i{width:10px;height:10px;border-radius:50%;background:#9cc9b2;animation:dot 1s infinite alternate}
-.splash-dots i:nth-child(2){animation-delay:.2s;background:#8db9d8}.splash-dots i:nth-child(3){animation-delay:.4s;background:#efc24f}
+.splash-dots i:nth-child(2){animation-delay:.2s;background:#8db9d8}.splash-dots i:nth-child(3){animation-delay:.4s;background:#38a3dc}
 @keyframes logo-in{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.06) rotate(3deg);opacity:1}100%{transform:none}}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 @keyframes dot{to{transform:translateY(-8px);opacity:.5}}
@@ -30,14 +30,14 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .today-head p{margin:0;font-size:14px}
 .today-head h2{margin:2px 0 0;font-size:22px}
 .day-badge{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#e6f4ec;border:2px solid #bcdacb;font-size:24px;font-weight:800;color:#2f6f50}
-.day-badge svg{width:30px;height:30px;color:#c99a2e;fill:#f6d77e}
+.day-badge svg{width:30px;height:30px;color:#7c5cc4;fill:#c4b0f2}
 .mini-road{display:flex;gap:4px;flex-wrap:wrap;max-width:120px;justify-content:flex-end}
 .mini-road i{width:9px;height:9px;border-radius:50%;background:#dceaf4}
-.mini-road i.done{background:#79a68c}.mini-road i.now{background:#efc24f;box-shadow:0 0 0 3px #f8e6b4}
+.mini-road i.done{background:#79a68c}.mini-road i.now{background:#38a3dc;box-shadow:0 0 0 3px #cfe9f8}
 .today-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .today-steps li{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #dceaf4;border-radius:18px;font-size:15px}
 .today-steps li.done{background:#f1f8f3;color:#2f6f50}
-.today-steps li.now{border-color:#efc24f;background:#fffaf0}
+.today-steps li.now{border-color:#38a3dc;background:#f0f8fd}
 .start{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:20px;border-radius:20px}
 .start svg{width:24px;height:24px}
 .rest{display:flex;align-items:center;gap:12px;margin:0;color:#5c7285}
@@ -54,9 +54,9 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .station:hover{background:none}
 .station .dot{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;border:3px solid #bcd3e2;box-shadow:0 6px 14px #22445a14;font-size:24px}
 .station.done .dot{background:#e6f4ec;border-color:#79a68c}
-.station.done .dot svg{color:#c99a2e;fill:#f6d77e;width:32px;height:32px}
+.station.done .dot svg{color:#7c5cc4;fill:#c4b0f2;width:32px;height:32px}
 .station.locked .dot{color:#9fb2c1;background:#f6f9fb}
-.station.now .dot{width:78px;height:78px;border-color:#efc24f;box-shadow:0 0 0 7px #f8e6b480;animation:breathe 2.4s ease-in-out infinite}
+.station.now .dot{width:78px;height:78px;border-color:#38a3dc;box-shadow:0 0 0 7px #cfe9f880;animation:breathe 2.4s ease-in-out infinite}
 .station-label{font-size:13px;font-weight:700;background:#ffffffd9;border-radius:10px;padding:2px 8px;line-height:1.5}
 .pin{position:absolute;top:-18px;inset-inline-start:60%}
 .pin .suite-account-avatar{width:40px;height:40px;box-shadow:0 0 0 3px #fff}
@@ -66,7 +66,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .day-step{display:flex;align-items:center;gap:16px;width:100%;min-height:86px;padding:16px 20px;border:1px solid #dceaf4;border-radius:24px;background:#fff;text-align:start}
 .day-step>svg{width:34px;height:34px;flex:none}
 .day-step span{display:grid;gap:2px}.day-step b{font-size:19px}.day-step small{color:#5c7285}
-.day-step.now{border-color:#efc24f;box-shadow:0 0 0 4px #f8e6b466}
+.day-step.now{border-color:#38a3dc;box-shadow:0 0 0 4px #cfe9f866}
 .day-step.done{background:#f1f8f3}.day-step.done>svg{color:#2f6f50}
 
 /* Picture cards */
@@ -77,7 +77,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pic-card{position:relative;margin:0;width:clamp(104px,22vw,150px);padding:8px 8px 10px;border:2px solid #e0ebf0;border-radius:22px;background:#fff;animation:rise .3s both}
 .pic-card svg.picture{width:100%;height:auto;aspect-ratio:1;stroke-width:3}
 .pic-card figcaption{font-size:14px;line-height:1.5;color:#22445a}
-.pic-n{position:absolute;top:6px;inset-inline-start:8px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff3d6;color:#8b6514;font-weight:800}
+.pic-n{position:absolute;top:6px;inset-inline-start:8px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#efe9fc;color:#5b3fa0;font-weight:800}
 .pic-then svg{transform:scaleX(-1);color:#9fb2c1}
 /* Picture cards move like a model prompt (assets/pictures.js): start frame, the action, then the end holds.
    Without animation (reduced motion) every card rests on its end frame. */
@@ -92,24 +92,24 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @keyframes pic-m{0%,15%{transform:translate(var(--dx),var(--dy))}55%,100%{transform:none}}
 @keyframes pic-t{0%,10%{transform:translateY(16px)}40%{transform:none}48%{transform:translateY(3px)}56%,100%{transform:none}}
 @keyframes pic-k{0%,35%{opacity:.35;transform:scale(1)}50%{opacity:1;transform:scale(1.3)}65%,100%{opacity:.85;transform:scale(1)}}
-.pic-n{width:34px;height:34px;font-size:19px;background:#f6d77e;color:#5c4210;box-shadow:0 2px 0 #c99a2e}
-.cheer{text-align:center}.cheer svg{width:72px;height:72px;color:#c99a2e;fill:#f6d77e}
+.pic-n{width:34px;height:34px;font-size:19px;background:#c4b0f2;color:#3d2a78;box-shadow:0 2px 0 #7c5cc4}
+.cheer{text-align:center}.cheer svg{width:72px;height:72px;color:#7c5cc4;fill:#c4b0f2}
 
 /* Games list */
 .game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .game-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px 16px;border:1px solid #dceaf4;border-radius:26px;background:#fff;box-shadow:0 9px 22px #22445a06}
 .game-card .game-art{width:86px;height:86px;stroke-width:2.6}
 .game-card b{font-size:17px}.game-card small{color:#5c7285;font-size:13px}
-.plays{position:absolute;top:10px;inset-inline-end:12px;display:flex;align-items:center;gap:2px;font-size:13px;color:#8b6514}
-.plays svg{width:16px;height:16px;fill:#f6d77e;color:#c99a2e}
+.plays{position:absolute;top:10px;inset-inline-end:12px;display:flex;align-items:center;gap:2px;font-size:13px;color:#5b3fa0}
+.plays svg{width:16px;height:16px;fill:#c4b0f2;color:#7c5cc4}
 
 /* Game screen */
 .game{display:flex;flex-direction:column;gap:10px;min-height:calc(100dvh - 140px)}
 .game-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .game-stars{display:flex;gap:4px}
 .game-stars svg{width:28px;height:28px;color:#c9d6e0}
-.game-stars .on svg{color:#c99a2e;fill:#f6d77e}
-.game-stars .now svg{color:#efc24f}
+.game-stars .on svg{color:#7c5cc4;fill:#c4b0f2}
+.game-stars .now svg{color:#38a3dc}
 .game-controls{display:flex;gap:2px}
 .game-prompt{margin:0;text-align:center;font-size:clamp(20px,3.6vw,28px);font-weight:700;line-height:1.6;background:#fff;border:1px solid #dceaf4;border-radius:22px;padding:10px 16px}
 .stage{position:relative;flex:1;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:300px;padding:16px;border-radius:30px;background:#fff;border:1px solid #dceaf4;touch-action:none;overflow:visible}
@@ -120,7 +120,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .burst{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
 .burst i{position:absolute;animation:fly .9s ease-out forwards;transform:rotate(var(--a))}
-.burst svg{width:34px;height:34px;color:#c99a2e;fill:#f6d77e}
+.burst svg{width:34px;height:34px;color:#7c5cc4;fill:#c4b0f2}
 @keyframes fly{from{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}to{transform:rotate(var(--a)) translateY(-150px) scale(1.1);opacity:0}}
 .cards{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;direction:ltr}
 .card-choice{display:grid;place-items:center;width:clamp(96px,19vw,150px);aspect-ratio:1;border:2px solid #e0ebf0;border-radius:24px;background:#fff;padding:10px}
@@ -132,7 +132,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .bear>svg{width:100%;height:100%;stroke-width:2.4}
 .part{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;padding:0;min-width:40px;min-height:40px}.part.flat{aspect-ratio:auto;height:7.5%;min-height:24px;border-radius:999px}
 .part:hover{background:#ffffff40}
-.part.right{background:#f6d77e99;animation:yay .55s}
+.part.right{background:#c4b0f299;animation:yay .55s}
 
 /* Balloons */
 .sky{display:flex;justify-content:center;align-items:flex-end;gap:clamp(6px,3vw,26px);direction:ltr;width:100%}
@@ -148,7 +148,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .toy,.fruit,.friend-tap{display:grid;place-items:center;width:clamp(76px,13vw,110px);aspect-ratio:1;padding:6px;border-radius:22px;background:#fff;border:2px solid #e0ebf0;touch-action:none;cursor:grab}
 .toy svg,.fruit svg,.friend-tap svg{width:100%;height:100%;pointer-events:none}
 .dragging{position:relative;z-index:50;cursor:grabbing;box-shadow:0 16px 30px #22445a30;transition:none}
-.picked{border-color:#efc24f;box-shadow:0 0 0 5px #f8e6b4}
+.picked{border-color:#38a3dc;box-shadow:0 0 0 5px #cfe9f8}
 .placed{border-color:transparent;background:transparent}
 /* Room: a shelf of toys above a floor with the box and chair. Sizes come from the drawings'
    own proportions (inline SVG), so the layout is the same in Safari, Chrome and Firefox.
@@ -212,8 +212,8 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* Finished */
 .game-done{display:grid;place-items:center;text-align:center;gap:6px;padding:30px 16px;background:#fff;border:1px solid #dceaf4;border-radius:30px}
-.trophy svg{width:120px;height:120px;color:#c99a2e;fill:#f6d77e;animation:logo-in .9s both}
-.done-stars svg{width:34px;height:34px;color:#c99a2e;fill:#f6d77e}
+.trophy svg{width:120px;height:120px;color:#7c5cc4;fill:#c4b0f2;animation:logo-in .9s both}
+.done-stars svg{width:34px;height:34px;color:#7c5cc4;fill:#c4b0f2}
 .done-actions{display:flex;gap:14px}
 .done-actions button{width:84px;height:64px;border-radius:20px;border:1px solid #dceaf4}
 
@@ -236,13 +236,13 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .profile-row>span{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .profile-row small{color:#5c7285;font-size:12px}.profile-row small svg{width:14px;height:14px}
 .dots i{width:14px;height:14px;border-radius:50%;display:inline-block}
-.dot-independent{background:#79a68c}.dot-help{background:#d6b063}.dot-incorrect{background:#cd8b82}.dot-skip{background:#a1b3c2}
+.dot-independent{background:#79a68c}.dot-help{background:#8f7cc9}.dot-incorrect{background:#cd8b82}.dot-skip{background:#a1b3c2}
 .meter{display:block;width:100%;height:9px;border-radius:9px;background:#eef3f7;overflow:hidden}
 .meter i{display:block;height:100%;background:#79a68c;border-radius:9px}
 .spark{display:flex!important;align-items:flex-end;gap:3px;height:30px;flex-wrap:nowrap!important}
 .spark i{width:9px;background:#8db9d8;border-radius:3px 3px 0 0}
 .status{font-style:normal;font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px;white-space:nowrap}
-.status.checked{background:#e6f4ec;color:#2f6f50}.status.practising{background:#fff3d6;color:#8b6514}.status.next{background:#fcefed;color:#9c5348}.status.new{background:#eef3f7;color:#5c7285}
+.status.checked{background:#e6f4ec;color:#2f6f50}.status.practising{background:#efe9fc;color:#5b3fa0}.status.next{background:#fcefed;color:#9c5348}.status.new{background:#eef3f7;color:#5c7285}
 .session-pick{max-width:420px;margin:0 0 16px}
 .session-pick label{font-size:14px;color:#5c7285}
 
@@ -296,6 +296,18 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:420px){.profile-fields{grid-template-columns:1fr}}
 #compare-open{display:flex;align-items:center;gap:8px;margin:auto;border:1px solid #dceaf4;border-radius:16px;padding:10px 18px;font-weight:700}
 /* 2026-12-01: review days (gold) and «نعيد» days (red) on the road. */
-.station.kind-review .dot{border-color:#eab308;background:#fefce8}
+.station.kind-review .dot{border-color:#8b6fd6;background:#f4f0fe}
 .station.kind-repeat .dot{border-color:#ef4444;background:#fef2f2}
-.station.kind-review .station-label{color:#854d0e}.station.kind-repeat .station-label{color:#991b1b}
+.station.kind-review .station-label{color:#5b3fa0}.station.kind-repeat .station-label{color:#991b1b}
+
+/* 2026-12-26: a picture for every skill and step (the cartoon pictures of كلمة), and text-only buttons. */
+.skill-art,.step-art svg{display:block;width:100%;height:100%;stroke-width:3;overflow:visible}
+.skill .skill-art{flex:1 1 0;min-height:0;max-height:110px;width:100%}
+.skill .check{z-index:1;width:28px;height:28px;padding:3px;border-radius:50%;background:#dff2e6}
+.passed{opacity:1}.passed .skill-art{opacity:.45}
+.step-art{flex:none;width:clamp(46px,8vh,72px);height:clamp(46px,8vh,72px)}
+.day-step{justify-content:flex-start}.day-step>svg{order:3;margin-inline-start:auto;color:#2f7ab0}
+.day-step .step-art{display:block}
+.today-steps li{position:relative;font-weight:700}
+.step-done{position:absolute;inset-inline-end:10px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#dff2e6;color:#267548}.step-done svg{width:20px;height:20px}
+.today-slot .hm-open{margin-top:10px}
