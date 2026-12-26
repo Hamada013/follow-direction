@@ -9,6 +9,9 @@
  // saved before then keep role 'admin' and stay hidden, as in the shared accounts window.
  const retired=c=>c.role==='admin';
  const GENDERS=['boy','girl'];
+ // The child's level sets how much a day holds: directions in a practice and rounds in a game. Age never does.
+ const LEVELS={easy:{practice:2,game:4},moderate:{practice:4,game:8},advanced:{practice:6,game:10}};
+ const levelOf=c=>LEVELS[c?.level]?c.level:'easy';
  // Birth dates are optional calendar dates (YYYY-MM-DD), never in the future.
  const validBirth=x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x))return false;const d=new Date(x+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===x&&x>='1990-01-01'&&+d<=Date.now();};
  const validPlan=p=>!!p&&typeof p==='object'&&!Array.isArray(p)&&Array.isArray(p.goals)&&p.goals.length<=200&&['childName','therapist','start'].every(k=>p[k]===undefined||typeof p[k]==='string'&&p[k].length<=80)
@@ -20,6 +23,7 @@
    if(!c||typeof c.id!=='string'||ids.has(c.id)||typeof c.name!=='string'||!c.name.trim()||c.name.length>60||!Array.isArray(c.sessions))throw Error('بيانات حساب غير صالحة.');
    ids.add(c.id);
    if(c.gender!==undefined&&!GENDERS.includes(c.gender))throw Error('الجنس غير صالح.');
+   if(c.level!==undefined&&!LEVELS[c.level])throw Error('المستوى غير صالح.');
    if(c.birth!==undefined&&!validBirth(c.birth))throw Error('تاريخ الميلاد غير صالح.');
    for(const s of c.sessions){
     if(!s||typeof s.id!=='string'||!['screen','practice'].includes(s.mode)||!Array.isArray(s.items)||!s.items.length||s.items.length>bank.items.length||new Set(s.items).size!==s.items.length||s.items.some(id=>!bank.items.some(i=>i.id===id&&i.phase===s.mode))||!Array.isArray(s.results)||s.results.length>s.items.length||!s.results.every((r,i)=>r.item===s.items[i]&&['independent','help','incorrect','skip'].includes(r.outcome))||typeof s.helped!=='boolean'||typeof s.ended!=='boolean'||typeof s.complete!=='boolean'||!Array.isArray(s.selection))throw Error('بيانات جلسة غير صالحة.');
@@ -33,9 +37,9 @@
   if(d.active!==null&&!ids.has(d.active))throw Error('الحساب النشط غير موجود.');
   return d;
  }
- // The skills of the child's plan in road order, or null without a plan (then the road is the whole ladder).
+ // The skills of the child's plan in road order. Without a plan: the ready plan of the child's level.
  const ladder=()=>root.FollowProgram||(typeof require!=='undefined'?require('./program.js'):null);
- function planRoad(c){const skills=c?.intervention&&root.InterventionGoals?.skillsOf?.(c.intervention),road=skills?.length?ladder().inOrder(skills):[];return road.length?road:null;}
+ function planRoad(c){const G=root.InterventionGoals,ready=()=>G?.PLANS?.[Object.keys(LEVELS).indexOf(levelOf(c))]?.goals.map(id=>({id})),own=c?.intervention?.goals?.length?c.intervention.goals:null,skills=G?.skillsOf?.({goals:own||ready()||[]}),road=skills?.length?ladder().inOrder(skills):[];return road.length?road:null;}
  // A road with nothing done yet starts here, in today's model.
  function begin(c){c.program||={done:{},unlocked:{}};const p=c.program;if(p.v===3||Object.keys(p.done).length||p.rounds?.length)return;const plan=planRoad(c);if(plan)Object.assign(p,{v:3,first:plan});else p.v=2;}
  class Store{
@@ -49,6 +53,9 @@
   signIn(name,profile={}){name=String(name).trim();if(!name||name.length>60)throw Error('أدخل اسمًا من 1 إلى 60 حرفًا.');const extra=cleanProfile(profile);return this.commit(d=>{let c=d.children.find(c=>nameKey(c.name)===nameKey(name));if(!c){c={id:crypto.randomUUID(),name,role:'child',created:new Date().toISOString(),sessions:[]};d.children.push(c);}for(const [k,v]of Object.entries(extra))if(c[k]===undefined)c[k]=v;d.active=c.id;});}
   // Sets or clears gender and birth date for one child; an empty value clears it.
   setProfile(id,profile){const extra=cleanProfile(profile,true);return this.commit(d=>{const c=d.children.find(c=>c.id===id);if(!c||retired(c))throw Error('الحساب غير موجود.');for(const [k,v]of Object.entries(extra)){if(v===null)delete c[k];else c[k]=v;}});}
+  level(){return levelOf(this.active());}
+  amount(){return LEVELS[this.level()];}
+  setLevel(id,level){if(!LEVELS[level])throw Error('المستوى غير صالح.');return this.commit(d=>{const c=d.children.find(c=>c.id===id);if(!c)throw Error('الحساب غير موجود.');c.level=level;});}
   select(id){return this.commit(d=>{if(!d.children.some(c=>c.id===id))throw Error('الحساب غير موجود.');d.active=id;});}
   draft(){return this.active()?.sessions.find(s=>!s.ended)||null;}
   // A daily-plan step passes a short item list and its day; otherwise the whole skill or screen is used.
@@ -128,5 +135,5 @@
   return {age:ageMonths(child.birth,on),gender:child.gender||null,screened:!!screen,checked:checked(child,bank).size,screenRate:screen?rate(screen.results):null,practiceRate:rate(practice),practiced:practice.filter(r=>r.outcome!=='skip').length,games:(child.games||[]).length,last:times.at(-1)||null};
  }
  function counts(results=[]){return results.reduce((a,r)=>{a[r.outcome]++;return a;},{independent:0,help:0,incorrect:0,skip:0});}
- const api={Store,KEY,counts,validate,summary,ageMonths,mastered,support,SUPPORT,GENDERS,isRetired:retired};if(typeof module!=='undefined')module.exports=api;else root.FollowModel=api;
+ const api={Store,KEY,counts,validate,summary,ageMonths,mastered,support,SUPPORT,GENDERS,LEVELS,levelOf,isRetired:retired};if(typeof module!=='undefined')module.exports=api;else root.FollowModel=api;
 })(globalThis);

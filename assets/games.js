@@ -36,8 +36,8 @@
  };
  const PREP_WORD={in:'داخل',on:'فوق',under:'تحت',beside:'بجانب'};
 
- function play({host,group,icon,media,onFinish,onExit,label,words=x=>x,clip=n=>media.includes(`assets/audio/${n}.mp3`)?`assets/audio/${n}.mp3`:null}){
-  const game=GB.byGroup(group),rounds=shuffle(game.rounds).slice(0,GB.ROUNDS_PER_PLAY);
+ function play({host,group,icon,media,onFinish,onExit,label,count=GB.ROUNDS_PER_PLAY,words=x=>x,clip=n=>media.includes(`assets/audio/${n}.mp3`)?`assets/audio/${n}.mp3`:null}){
+  const game=GB.byGroup(group),total=Math.min(count,game.rounds.length),missed=[];let rounds=shuffle(game.rounds).slice(0,total),repeating=false;
   let index=0,firstTry=0,streak=0,step=0,errors=0,selected=null,audio=null,finished=false,timer=null;
   host.innerHTML=`<section class="game" data-game="${game.type}" aria-label="${esc(game.title)}"><div class="game-top"><div class="game-stars" role="img"></div><div class="game-controls"></div></div><p class="game-prompt" aria-live="polite"></p><div class="stage"></div></section>`;
   const root=host.querySelector('.game'),stage=root.querySelector('.stage'),promptEl=root.querySelector('.game-prompt'),stars=root.querySelector('.game-stars'),controls=root.querySelector('.game-controls');
@@ -48,13 +48,16 @@
   function drawStars(){stars.setAttribute('aria-label',`الجولة ${Math.min(index+1,rounds.length)} من ${rounds.length}`);stars.innerHTML=rounds.map((_,i)=>`<span class="${i<index?'on':i===index?'now':''}">${icon('star')}</span>`).join('');}
   const round=()=>rounds[index],want=()=>round().steps[step];
   function good(el){el?.classList.add('right');step++;if(step<round().steps.length)return;
-   let praised=false;if(!errors){firstTry++;if(++streak%3===0&&index<rounds.length-1)praised=!!window.FollowPraise?.say(150);}else streak=0;stage.classList.add('won');burst();timer=setTimeout(()=>next(true),praised?2100:reduced()?500:1100);}
+   let praised=false;if(!errors){if(!repeating)firstTry++;if(++streak%3===0&&index<rounds.length-1)praised=!!window.FollowPraise?.say(150);}else streak=0;stage.classList.add('won');burst();timer=setTimeout(()=>next(true),praised?2100:reduced()?500:1100);}
   function bad(el){errors++;if(el){el.classList.remove('wrong');void el.offsetWidth;el.classList.add('wrong');}}
   function burst(){const b=document.createElement('div');b.className='burst';b.innerHTML=Array.from({length:8},(_,i)=>`<i style="--a:${i*45}deg">${icon('star')}</i>`).join('');stage.append(b);}
-  function next(won){stop();index++;step=0;errors=0;selected=null;if(index>=rounds.length)return done();show();}
-  function done(){finished=true;stop();drawStars();onFinish({rounds:rounds.length,firstTry});
-   root.innerHTML=`<div class="game-done"><div class="trophy">${icon('star')}</div><h2>أحسنت!</h2><p class="done-stars">${rounds.map((_,i)=>`<span class="on">${icon('star')}</span>`).join('')}</p><div class="done-actions"></div></div>`;
-   const actions=root.querySelector('.done-actions');actions.append(btn('repeat','العب مرة أخرى',()=>{stop();play({host,group,icon,media,onFinish,onExit,label,words,clip});},'big'),btn('check','تم',onExit,'big primary'));actions.lastChild.focus();
+  function next(won){stop();if(!repeating&&(errors||!won))missed.push(rounds[index]);index++;step=0;errors=0;selected=null;
+   if(index>=rounds.length){if(!repeating){onFinish({rounds:total,firstTry});if(missed.length)return again();}return done();}show();}
+  // The missed rounds come once more, without a score.
+  function again(){repeating=true;rounds=missed.slice();index=0;root.classList.add('repeating');root.querySelector('.game-top').insertAdjacentHTML('afterbegin','<b class="again-tag">نعيد معاً</b>');show();}
+  function done(){finished=true;stop();
+   root.innerHTML=`<div class="game-done"><div class="trophy">${icon('star')}</div><h2>أحسنت!</h2><p class="done-stars">${Array.from({length:total}).map((_,i)=>`<span class="on">${icon('star')}</span>`).join('')}</p><div class="done-actions"></div></div>`;
+   const actions=root.querySelector('.done-actions');actions.append(btn('repeat','العب مرة أخرى',()=>{stop();play({host,group,icon,media,onFinish,onExit,label,count,words,clip});},'big'),btn('check','تم',onExit,'big primary'));actions.lastChild.focus();
    window.FollowPraise?.say(250);}
   function el(html,cls,attrs={}){const e=document.createElement('button');e.type='button';e.className=cls;e.innerHTML=html;for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}
   // Drag with a finger or mouse; a plain tap selects, then tapping a zone places.

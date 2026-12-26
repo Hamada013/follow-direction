@@ -50,7 +50,7 @@
  // When a round ends, the next one repeats every skill not yet mastered. With all mastered, the road is done.
  function ensureRound(){if(store.active())run(()=>window.PlanAuto?.run());const program=store.program();let next=PR.nextRound(program,store.mastered());
   // 2026-12-26: a road made of the plan goes on with the goals not achieved yet (the plan adds the next ones by itself).
-  if(next&&program.v===3){const goals=PR.inOrder(window.InterventionGoals.skillsOf(store.intervention()));next=goals.length?goals:[];}
+  if(next&&program.v===3&&store.intervention()?.goals?.length){const goals=PR.inOrder(window.InterventionGoals.skillsOf(store.intervention()));next=goals.length?goals:[];}
   if(next?.length)run(()=>store.startRound(next));return next?.length===0;}
  function today(){const allMastered=ensureRound(),program=store.program(),day=PR.currentDay(program),lock=lockOf(program,day),finished=allMastered&&PR.roundDone(program);return {program,day,lock,finished,next:PR.nextStep(program,day)};}
  // Day numbers restart in each round: {round, n, of}.
@@ -60,7 +60,7 @@
  const stepIcon=s=>s.type==='game'?'game':'ear';
  function dayName(program,day){const k=PR.kind(program,day),d=PR.days(program)[day];if(k==='repeat')return 'نعيد · '+d.groups.map(label).join('، ');const f=PR.focus(program,day);return k==='review'||!f?'يوم المراجعة':label(f);}
  // 2026-12-01: after a review day, every skill whose game there was under 80% first try comes back as a «نعيد» day.
- function reviewMissed(d){const program=store.program(),day=PR.days(program)[d];if(program.v!==2||day?.kind!=='review')return;
+ function reviewMissed(d){const program=store.program(),day=PR.days(program)[d];if(!(program.v>=2)||day?.kind!=='review')return;
   const started=Math.min(...day.steps.map((_,i)=>Date.parse(program.done[d+':'+i])).filter(Number.isFinite)),games=store.active()?.games||[];
   const missed=[...new Set(day.steps.map(s=>s.group))].filter(g=>{const last=games.filter(x=>x.group===g&&Date.parse(x.at)>=started-6e5).at(-1);return !last||last.firstTry/Math.max(1,last.rounds)<.8;});
   if(missed.length)run(()=>store.addRepeat(d,missed));}
@@ -91,7 +91,7 @@
   if(i===0)window.pickGlowColour?.();
   if(s.type==='game'){gameCtx={group:s.group,day,step:i};go('game');return;}
   if(store.draft()){showModal('جلسة محفوظة','<p>تابع الجلسة الحالية أو أنهها قبل بدء تدريب اليوم.</p>',[['متابعة',()=>go('task')],['إنهاء الجلسة',endSession]]);return;}
-  start('practice',s.group,{items:store.nextPractice(s.group,s.count),day,step:i});
+  start('practice',s.group,{items:store.nextPractice(s.group,store.amount().practice),day,step:i});
  }
  function openDay(d){const program=store.program(),lock=lockOf(program,d);
   if(lock==='earlier'){showModal(dayTitle(program,d),'<p>أكمل الأيام السابقة أولًا.</p>',[['فتح اليوم (للأهل)',()=>adultOpen(d)]]);return;}
@@ -99,21 +99,26 @@
   dayView=d;go('day');
  }
  async function adultOpen(d){if(!(await ChildAccountGate.request()))return;if(run(()=>store.unlockDay(d))!==null){dayView=d;go('day');}}
- // Twelve stations on a winding road that always fits the screen: rows of 4 (3 on narrow screens),
- // read right to left, each row turning back under the one above.
+ // Stations on a winding road that always fits the screen, read right to left; each row turns back under the
+ // one above. Every station shows the picture of its skill; a finished one gets a star.
+ // Trees, a house and flowers stand in the free places, away from the stations and the road between them.
+ function scenery(points,w,h,dot){const taken=points.map(([x,y])=>[x,y,dot*.95]);points.forEach(([x,y],i)=>{if(i){const [a,b]=points[i-1];for(const t of [.25,.5,.75])taken.push([a+(x-a)*t,b+(y-b)*t,26]);if(Math.abs(y-b)>h*.15){const side=(a+x)/2>w/2?1:-1;taken.push([(a+x)/2+side*w*.12,(b+y)/2,40]);}}});
+  const out=[];for(const [name,size,top]of [['house',76,.12],['tree',74,.3],['pond',78,.45],['tree',68,.5],['flower',40,.2],['flower',38,.6]]){let best=null;
+   for(let gx=1;gx<16;gx++)for(let gy=1;gy<22;gy++){const x=gx*w/16,y=gy*h/22,r=size/2;if(x<r+4||x>w-r-4||y<Math.max(r+4,h*top)||y>h-r-6)continue;const free=Math.min(...taken.map(([a,b,q])=>Math.hypot(a-x,b-y)-q-r));if(free>4&&(!best||free>best[0]))best=[free,x,y];}
+   if(best){out.push([name,best[1],best[2],size]);taken.push([best[1],best[2],size/2+14]);}}return out;}
  function road(){ensureRound();const program=store.program(),current=PR.currentDay(program),child=store.active(),round=PR.roundOf(program,current),[first,end]=PR.roundRange(program,round),list=Array.from({length:end-first},(_,i)=>first+i);
   const doneHere=list.filter(d=>PR.isDayDone(program,d)).length,mastered=store.mastered().size;
-  app.innerHTML=`<div class="section-heading"><h1>الطريق${round>1?` · الجولة ${num(round)}`:''}</h1><p class="muted">${num(doneHere)} من ${num(list.length)} أيام · أتقن ${num(mastered)} من ${num(B.groups.length)} مهارات${therapist?' · وضع المعالج: كل الأيام مفتوحة':''}</p></div><div class="road" role="group" aria-label="أيام الطريق"></div>`;
-  const host=app.querySelector('.road'),w=host.clientWidth||600,h=host.clientHeight||600,cols=w>=560?(list.length>16?5:4):3,rows=Math.ceil(list.length/cols),cw=w/cols,ch=h/rows;
-  const points=list.map((_,d)=>{const r=Math.floor(d/cols),c=d%cols,fromRight=r%2?cols-1-c:c;return [w-(fromRight+.5)*cw,(r+.5)*ch];});
-  host.style.setProperty('--dot',Math.round(Math.max(38,Math.min(68,ch*.42,cw*.5)))+'px');
-  const turn=Math.min(cw*.45,60),path=points.map(([x,y],i)=>{if(!i)return `M${x} ${y}`;const [px,py]=points[i-1];if(py===y)return `L${x} ${y}`;const out=Math.floor(i/cols)%2?-turn:turn;return `C${px+out} ${py} ${x+out} ${y} ${x} ${y}`;}).join(' ');
-  host.innerHTML=`<svg class="road-line" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${path}"/></svg>`;
-  list.forEach((d,k)=>{const done=PR.isDayDone(program,d),lock=lockOf(program,d),[x,y]=points[k];
-   const b=document.createElement('button');b.type='button';b.className='station'+(done?' done':'')+(d===current?' now':'')+(lock?' locked':'')+' kind-'+PR.kind(program,d);
-   b.setAttribute('aria-label',`اليوم ${k+1}: ${dayName(program,d)}${done?'، مكتمل':lock?'، مقفل':d===current?'، اليوم الحالي':''}`);b.style.left=100*x/w+'%';b.style.top=100*y/h+'%';b.style.width=Math.min(cw-6,130)+'px';
-   b.innerHTML=`<span class="dot">${done?icon('star'):lock?icon('lock'):`<b>${num(k+1)}</b>`}</span><span class="station-label">${esc(dayName(program,d))}</span>`;b.onclick=()=>openDay(d);host.append(b);
-   if(d===current&&child){const pin=document.createElement('span');pin.className='pin';pin.setAttribute('aria-hidden','true');const avatar=SuiteAccounts.badge?.(child);if(avatar)pin.append(avatar);b.append(pin);}
+  app.innerHTML=`<div class="section-heading"><h1>الطريق${round>1?` · الجولة ${num(round)}`:''}</h1><p class="road-count" role="img" aria-label="${num(doneHere)} من ${num(list.length)} أيام مكتملة">${icon('star')}<b>${num(doneHere)} / ${num(list.length)}</b></p></div>${therapist?`<p class="muted road-note">أتقن ${num(mastered)} من ${num(B.groups.length)} مهارات · وضع المعالج: كل الأيام مفتوحة</p>`:''}<div class="road" role="group" aria-label="أيام الطريق"></div>`;
+  const host=app.querySelector('.road'),w=host.clientWidth||600,h=host.clientHeight||600,wide=w>=560,cols=wide?(list.length>16?5:list.length<=6?3:4):list.length<=8?2:3,rows=Math.ceil(list.length/cols),cw=w/cols,ch=h/rows;
+  const points=list.map((_,d)=>{const r=Math.floor(d/cols),c=d%cols,fromRight=r%2?cols-1-c:c;return [w-(fromRight+.5)*cw,(r+.5)*ch+(c%2?ch*.09:-ch*.05)];});
+  host.style.setProperty('--dot',Math.round(Math.max(44,Math.min(104,ch*.56,cw*.58)))+'px');
+  const path=points.map(([x,y],i)=>{if(!i)return `M${x} ${y}`;const [px,py]=points[i-1],same=Math.floor(i/cols)===Math.floor((i-1)/cols);if(same){const m=(px+x)/2;return `C${m} ${py} ${m} ${y} ${x} ${y}`;}const out=(Math.floor(i/cols)%2?-1:1)*Math.min(cw*.5,80);return `C${px+out} ${py} ${x+out} ${y} ${x} ${y}`;}).join(' ');
+  host.innerHTML=`<svg class="road-land" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q28 18 55 29T100 24V100H0Z" fill="#dff1e4"/><path d="M0 58Q30 45 62 58T100 52V100H0Z" fill="#cfe9d6"/><path d="M0 84Q35 73 66 84T100 79V100H0Z" fill="#bfe0c8"/></svg>${scenery(points,w,h,parseFloat(host.style.getPropertyValue('--dot'))).map(([name,x,y,size])=>`<img class="road-thing" src="assets/images/${name}.webp" alt="" style="left:${100*x/w}%;top:${100*y/h}%;width:${size}px">`).join('')}<svg class="road-line" viewBox="0 0 ${w} ${h}" aria-hidden="true"><g><path d="${path}"/></g><g class="road-dash"><path d="${path}"/></g></svg>`;
+  list.forEach((d,k)=>{const done=PR.isDayDone(program,d),lock=lockOf(program,d),kind=PR.kind(program,d),focus=PR.focus(program,d),[x,y]=points[k];
+   const b=document.createElement('button');b.type='button';b.className='station'+(done?' done':'')+(d===current?' now':'')+(lock?' locked':'')+' kind-'+kind;
+   b.setAttribute('aria-label',`اليوم ${k+1}: ${dayName(program,d)}${done?'، مكتمل':lock?'، مقفل':d===current?'، اليوم الحالي':''}`);b.style.left=100*x/w+'%';b.style.top=100*y/h+'%';b.style.width=Math.min(cw-6,150)+'px';
+   b.innerHTML=`<span class="dot">${kind==='review'||!focus?icon('star'):skillArt(focus)}<i class="n">${done?icon('star'):lock?icon('lock'):num(k+1)}</i></span><span class="station-label">${esc(dayName(program,d))}</span>`;b.onclick=()=>openDay(d);host.append(b);
+   if(d===current&&child){const pin=document.createElement('span');pin.className='pin';pin.setAttribute('aria-hidden','true');const avatar=SuiteAccounts.badge?.(child);if(avatar)pin.append(avatar);b.querySelector('.dot').append(pin);}
   });
  }
  function day(){const program=store.program(),d=dayView,next=PR.nextStep(program,d),lock=lockOf(program,d);
@@ -121,7 +126,7 @@
   const host=app.querySelector('.day-steps');
   PR.days(program)[d].steps.forEach((s,i)=>{const done=PR.isStepDone(program.done,d,i),open=therapist||(!lock&&(done||i===next));
    const b=button(done?'check':'play',`${stepTitle(s)}${done?'، مكتمل':open?'':'، بعد الخطوة السابقة'}`,()=>runStep(d,i),'day-step'+(done?' done':'')+(i===next?' now':''));b.disabled=!open;
-   b.insertAdjacentHTML('afterbegin',`<span class="step-art">${stepArt(s)}</span>`);b.insertAdjacentHTML('beforeend',`<span><b>${esc(stepTitle(s))}</b><small>${s.type==='game'?(s.warmup?'لعبة تسخين':'لعبة اليوم'):'خمس تعليمات قصيرة'}</small></span>`);host.append(b);});
+   b.insertAdjacentHTML('afterbegin',`<span class="step-art">${stepArt(s)}</span>`);b.insertAdjacentHTML('beforeend',`<span><b>${esc(stepTitle(s))}</b><small>${s.type==='game'?(s.warmup?'لعبة تسخين':'لعبة اليوم'):`${num(store.amount().practice)==='2'?'تعليمتان قصيرتان':num(store.amount().practice)+' تعليمات قصيرة'}`}</small></span>`);host.append(b);});
   if(program.unlocked[d]&&!PR.days(program)[d].steps.some((_,i)=>PR.isStepDone(program.done,d,i))){const relock=button('lock','إقفال هذا اليوم مرة أخرى',()=>run(()=>{store.unlockDay(d,false);go('road');}),'ghost');relock.textContent='إقفال هذا اليوم مرة أخرى';app.append(relock);}
  }
 
@@ -139,7 +144,7 @@
   const body={bear:n(a('bear'),2,2,96),find:n(a('ball'),4,44,42)+n(a('cup'),52,40,44)+n(a('car'),24,6,46),balloons:balloon('red',-10,2,86)+balloon('blue',36,14,70),feed:n(a('plate'),2,22,96)+n(a('apple'),14,18,40)+n(a('apple'),46,18,40),need:n(a('bear'),2,22,56)+n(a('cup'),56,40,40),place:n(boxBack,6,14,88)+n(a('ball'),29,16,42)+n(boxFront,6,14,88),train:n(G.ENGINE,6,10,84),playroom:n(a('chair'),44,26,54)+n(a('cat'),2,40,48),signal:'<rect x="34" y="6" width="32" height="80" rx="13" fill="#5c7285"/><circle cx="50" cy="28" r="10" fill="#e57b6e"/><circle cx="50" cy="62" r="10" fill="#6fb391"/><path d="M50 86v10"/>',trip:'<path d="M18 82C34 44 66 72 84 24" stroke-dasharray="5 6"/>'+n(G.PLACES.house,0,52,42)+n(G.PLACES.tree,58,0,42)}[type];return `<svg class="game-art" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;}
  function game(){const ctx=gameCtx;if(!ctx){go('games');return;}
   const back=()=>{if(Number.isInteger(ctx.day))celebrate(ctx.day);else go('games');};
-  gameHandle=FollowGames.play({host:app,group:ctx.group,icon,media:window.FollowMedia||[],words:W,clip:n=>FollowWording.clip(n),label:alert,
+  gameHandle=FollowGames.play({host:app,group:ctx.group,icon,media:window.FollowMedia||[],words:W,clip:n=>FollowWording.clip(n),label:alert,count:store.amount().game,
    onFinish:({rounds,firstTry})=>run(()=>{store.recordGame(ctx.group,rounds,firstTry);if(Number.isInteger(ctx.day))store.markStep(ctx.day,ctx.step);}),onExit:back});
  }
 
@@ -172,7 +177,7 @@
  function task(){let s=store.draft();if(!s){reportId=store.active().sessions.at(-1)?.id;view='report';report();return;}const item=B.items.find(i=>i.id===s.items[s.results.length]),g=B.groups.find(g=>g.id===item.group),choice=item.kind!=='observe';
   if(supportStep(s,item,choice))s=store.draft();
   const where=Number.isInteger(s.day)?`${dayTitle(store.program(),s.day)} · ${esc(g.label)}`:`${s.mode==='screen'?'الفرز':'التدريب'} · ${esc(g.label)}`;
-  app.innerHTML=`<section class="card task"><div class="task-top"><p>${where}</p><span>${s.results.length+1} / ${s.items.length}</span></div><progress class="task-progress" value="${s.results.length}" max="${s.items.length}" aria-label="تقدم الجلسة"></progress><h2>${esc(W(item.prompt))}</h2>${!choice&&s.pictures?pictureStrip(item):''}<div class="${choice?'options':'observe-art'}">${choice||s.pictures?'':icon('ear')}</div><div class="result-mark" role="status"></div><div class="task-controls"></div><p class="help-state">${s.pictures?'عُرضت بطاقات مصوّرة: تُسجَّل مساعدة':s.hinted?'أُشير إلى الجواب: تُسجَّل مساعدة':s.helped?'تم تسجيل تكرار أو مساعدة':''}${s.mode==='practice'&&s.support?`<small class="support-level">${SUPPORT_TEXT[s.support]}</small>`:''}</p><div class="ratings" aria-label="تسجيل استجابة الطفل"></div></section>`;
+  app.innerHTML=`<section class="card task"><div class="task-top"><p>${where}</p><span>${s.results.length+1} / ${s.items.length}</span></div><progress class="task-progress" value="${s.results.length}" max="${s.items.length}" aria-label="تقدم الجلسة"></progress><h2>${esc(W(item.prompt))}</h2>${!choice&&s.pictures?pictureStrip(item):''}<div class="${choice?'options':'observe-art'}">${choice||s.pictures?'':listener()}</div><div class="result-mark" role="status"></div><div class="task-controls"></div><p class="help-state">${s.pictures?'عُرضت بطاقات مصوّرة: تُسجَّل مساعدة':s.hinted?'أُشير إلى الجواب: تُسجَّل مساعدة':s.helped?'تم تسجيل تكرار أو مساعدة':''}${s.mode==='practice'&&s.support?`<small class="support-level">${SUPPORT_TEXT[s.support]}</small>`:''}</p><div class="ratings" aria-label="تسجيل استجابة الطفل"></div></section>`;
   const controls=app.querySelector('.task-controls'),ratings=app.querySelector('.ratings');
   controls.append(button('play','تشغيل التعليمات',()=>play(item)),button('repeat','تكرار أو إعادة المحاولة (مساعدة)',()=>{if(run(()=>store.retry())!==null)task();}));
   if(!choice&&!s.pictures)controls.append(button('picture','عرض بطاقات مصوّرة (مساعدة)',()=>{if(run(()=>store.showPictures())!==null)task();}));
@@ -184,9 +189,25 @@
    }
    ratings.append(button('skip','لم يُقيّم',()=>scoreItem('skip')));
   }else for(const [key,text,i]of [['independent','استجابة مستقلة','check'],['help','مع مساعدة','help'],['incorrect','استجابة غير صحيحة','cross'],['skip','لم يُقيّم','skip']]){const b=button(i,text,()=>scoreItem(key));b.dataset.score=key;ratings.append(b);}
+  app.querySelector('.listener')?.addEventListener('click',()=>play(item));speak(item,s);
  }
+ // The child's page while listening: a big friendly face with sound coming to the ear. A tap plays the direction.
+ const listener=()=>`<button type="button" class="listener" aria-label="تشغيل التعليمات"><svg viewBox="-8 6 116 92" aria-hidden="true">${PIC.nest(PIC.img(FollowPraise.kind?.()==='girl'?'face-girl':'face-boy'),12,14,76)}<g class="sound"><path d="M91 44q6 8 0 16"/><path d="M96 38q10 14 0 28"/><path d="M9 44q-6 8 0 16"/><path d="M4 38q-10 14 0 28"/></g></svg></button>`;
+ // Practice speaks by itself when a new direction appears; the first delivery is never counted as help.
+ function speak(item,s){if(s.mode!=='practice'||s.delivered)return;const src=FollowWording.clip(item.audio);if(!src)return;stop();const mine=audio=new Audio(src),at=s.results.length;
+  mine.play().then(()=>{const now=store.draft();if(now?.id===s.id&&now.results.length===at&&!now.delivered)run(()=>store.change(d=>{d.delivered=true;}));}).catch(()=>{});}
+ // After a practice the missed directions come once more with their pictures: no score, just doing it together.
+ function repeatMissed(items,after){let at=0;stop();const draw=()=>{const item=items[at];if(!item){stop();after();return;}const choice=item.kind!=='observe',need=[...item.answer];
+   app.innerHTML=`<section class="card task again"><div class="task-top"><p class="again-tag">نعيد معاً</p><span>${at+1} / ${items.length}</span></div><h2>${esc(W(item.prompt))}</h2>${choice?'<div class="options"></div>':pictureStrip(item)}<div class="ratings"></div></section>`;
+   const say=()=>{stop();const src=FollowWording.clip(item.audio);if(src){audio=new Audio(src);audio.play().catch(()=>{});}},go=button('check','تم، التالي',()=>{at++;draw();});go.className='primary';
+   app.querySelector('.ratings').append(button('play','تشغيل التعليمات',say),go);
+   if(choice){go.disabled=true;const host=app.querySelector('.options');host.style.setProperty('--n',item.options.length);for(const key of item.options){const b=document.createElement('button');b.type='button';b.className='option'+(item.answer.includes(key)?' hint':'');b.setAttribute('aria-label',objectLabel(key));b.innerHTML=objectArt(key);b.onclick=()=>{if(need[0]!==key)return;need.shift();b.classList.add('selected');if(!need.length)go.disabled=false;};host.append(b);}}
+   say();};view='again';document.body.dataset.view='task';draw();}
  function scoreItem(outcome){stop();run(()=>{const s=store.draft(),id=s.id;store.score(outcome);if(store.draft()){task();return;}
-  const saved=store.active().sessions.find(x=>x.id===id);
+  const saved=store.active().sessions.find(x=>x.id===id),missed=saved.mode==='practice'?saved.results.filter(r=>r.outcome==='incorrect'||r.outcome==='help').slice(0,6).map(r=>B.items.find(i=>i.id===r.item)):[];
+  if(missed.length){if(Number.isInteger(saved.day)&&saved.complete)store.markStep(saved.day,saved.step);repeatMissed(missed,()=>finishPractice(saved,id));return;}
+  finishPractice(saved,id);});}
+ function finishPractice(saved,id){run(()=>{
   if(Number.isInteger(saved.day)&&saved.complete){store.markStep(saved.day,saved.step);celebrate(saved.day);return;}
   afterSession(id);});}
  // The report is the therapist's; a family goes back home, where today's message waits.
@@ -204,7 +225,7 @@
 
  // ---------- Accounts ----------
  function download(name,text,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- function profiles(){stop();(async()=>{if(store.data.children.length&&!(await ChildAccountGate.request()))return;const dialog=$('#profiles');$('#account-list').replaceChildren();SuiteAccounts.render($('#account-list'),store.data.children.filter(c=>!M.isRetired(c)),c=>{const pick=document.createElement('button');pick.type='button';pick.textContent=c.name;pick.onclick=()=>run(()=>{store.select(c.id);dialog.close();reportId=null;go('home');});return SuiteAccounts.row(c,pick);});dialog.querySelector('[role=alert]').textContent='';$('#compare-open').hidden=!store.data.children.some(c=>!M.isRetired(c));dialog.querySelector('[data-close]').hidden=!store.active();dialog.showModal();$('#child-name').focus();})();}
+ function profiles(){stop();(async()=>{if(store.data.children.length&&!(await ChildAccountGate.request()))return;const dialog=$('#profiles');$('#account-list').replaceChildren();SuiteAccounts.render($('#account-list'),store.data.children.filter(c=>!M.isRetired(c)),c=>{const pick=document.createElement('button');pick.type='button';pick.textContent=c.name;pick.onclick=()=>run(()=>{store.select(c.id);dialog.close();reportId=null;go('home');});const line=SuiteAccounts.row(c,pick);if(therapist&&!family()){const level=ChildLevel.menu(M.levelOf(c),v=>run(()=>store.setLevel(c.id,v))?undefined:false,'مستوى '+c.name);level.querySelector('.child-level-pill')?.addEventListener('click',e=>e.stopPropagation());(line.querySelector('.suite-account-text')||line).after(level);}return line;});dialog.querySelector('[role=alert]').textContent='';$('#compare-open').hidden=!store.data.children.some(c=>!M.isRetired(c));dialog.querySelector('[data-close]').hidden=!store.active();dialog.showModal();$('#child-name').focus();})();}
  $('#name-form').onsubmit=e=>{e.preventDefault();try{store.signIn($('#child-name').value.replace(/\s+/g,' '),{});$('#name-form').reset();$('#profiles').close();reportId=null;go('home');}catch(err){$('#profiles [role=alert]').textContent=err.message;}};
  $('#compare-open').textContent='جدول المقارنة';$('#compare-open').onclick=()=>{$('#profiles').close();go('compare');};
 
@@ -343,11 +364,12 @@
  }
 
  // ---------- Parent guide ----------
- function guide(){const legend=[['home','الرئيسية: لوحة الطفل وتمرين اليوم'],['user','حساب الطفل: اختيار طفل أو إضافة طفل (بسؤال حسابي للأهل)'],['table','جدول المقارنة: الأطفال حسب العمر والجنس (من نافذة الحسابات)'],['key','وضع المعالج: برمز المعالج تُفتح كل الأيام والخطوات؛ اضغطوه مرة أخرى للإيقاف'],['chart','التقرير: التقدم وطباعته PDF'],['info','هذا الدليل'],['download','تنزيل التطبيق ليعمل دون إنترنت'],['road','الطريق: محطة لكل يوم'],['game','الألعاب: لعبة لكل مهارة'],['ear','التدريب: تعليمات قصيرة لمهارة واحدة'],['screen','الفرز: 33 مهمة يقرؤها الأخصائي مرة واحدة'],['play','تشغيل التعليمات المسجّلة'],['repeat','تكرار أو إعادة المحاولة: تُسجَّل مساعدة'],['picture','بطاقات مصوّرة لخطوات التعليمات: تُسجَّل مساعدة'],['book','ما تحتاجه من ألعاب وأشياء للمهمة'],['flag','إنهاء الجلسة وحفظها'],['check','استجابة مستقلة'],['help','استجابة مع مساعدة'],['cross','استجابة غير صحيحة'],['skip','لم يُقيّم / الجولة التالية'],['star','نجمة: جولة أو يوم مكتمل'],['lock','يوم مقفل: يُفتح يوم جديد كل يوم']];
-  showModal('دليل الأهل',`<div class="guide"><h3>كيف نستخدم التطبيق؟</h3><ol><li>اختاروا حساب الطفل أو أضيفوا اسمه.</li><li>من الرئيسية اضغطوا «ابدأ تمرين اليوم»: لعبة قصيرة، ثم خمس تعليمات، ثم لعبة اليوم. يكفي 5–10 دقائق.</li><li>اقرؤوا التعليمات للطفل مرة واحدة بصوت هادئ، وانتظروا قليلًا قبل المساعدة.</li><li>بعد كل تعليمة سجّلوا ما حدث: مستقل، أو بمساعدة، أو غير صحيح.</li><li>يُفتح يوم جديد على الطريق كل يوم. بعد آخر يوم تبدأ جولة جديدة تكرّر المهارات التي لم يتقنها الطفل بعد، يومين لكل مهارة، حتى يتقنها كلها. الألعاب متاحة دائمًا للعب الحر.</li><li>تُعدّ المهارة متقَنة عندما ينفّذ الطفل 8 من آخر 10 تعليمات فيها وحده، في يومين مختلفين على الأقل.</li><li>الشريط السفلي ينقلكم بين الرئيسية والطريق والألعاب والتدريب والفرز والتقرير.</li></ol>
-  <h3>نصائح</h3><ul><li>حضّروا الأشياء الحقيقية (كرة، كوب، صندوق…) قبل البدء؛ أيقونة الكتاب تذكر ما تحتاجونه.</li><li>يضبط التطبيق المساعدة في التدريب وحده: تظهر البطاقات المصوّرة (أو يُشار إلى الصورة الصحيحة) فورًا عندما يحتاج الطفل دعمًا كثيرًا، ثم بعد خمس ثوانٍ عندما ينجح بالمساعدة، ثم لا تظهر إلا بطلبكم عندما ينجح وحده. انتظروا الثواني الخمس قبل أن تساعدوا. كل مساعدة جزء من التعلّم وتُسجَّل مساعدة.</li><li>التعليمات التي أخطأ فيها الطفل أو احتاج فيها مساعدة تعود في التمرين التالي للتكرار.</li><li>امدحوا المحاولة، وتوقّفوا عندما يتعب الطفل؛ التقدم محفوظ.</li><li>التطبيق ليس اختبارًا مقننًا ولا يعطي تشخيصًا. الفرز يقوم به الأخصائي.</li></ul>
-  <h3>معاني الأيقونات</h3><dl class="legend-list">${legend.map(([i,t])=>`<div><dt>${icon(i)}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
-  <h3>للأخصائي</h3><p>في الفرز: اقرأ مرة واحدة دون نموذج أو تلميح أو بطاقات. سجّل التكرار أو المساعدة قبل تقييم الاستجابة. ثلاث استجابات مستقلة في الفرز المكتمل تضع علامة على المهارة؛ يمكن إعادة تدريبها. الحسابات محفوظة في هذا المتصفح على هذا الجهاز فقط. من نافذة الحسابات افتحوا «جدول المقارنة» لمقارنة الأطفال حسب العمر والجنس.</p></div>`);}
+ // The family's guide holds only what a family sees; the therapist's part opens with the lock.
+ function guide(){const legend=[['home','الرئيسية: تمرين اليوم'],['road','الطريق: محطة لكل يوم'],['game','الألعاب: لعبة لكل مهارة'],['play','تشغيل التعليمة'],['repeat','تكرار أو إعادة المحاولة: تُسجَّل مساعدة'],['picture','بطاقات مصوّرة: تُسجَّل مساعدة'],['book','ما تحتاجونه من ألعاب وأشياء'],['flag','إنهاء الجلسة وحفظها'],['check','نفّذ وحده'],['help','نفّذ بمساعدة'],['cross','لم ينفّذ'],['skip','تجاوز'],['star','يوم مكتمل'],['lock','يوم مقفل: يُفتح يوم جديد كل يوم']];
+  const list=rows=>`<dl class="legend-list">${rows.map(([i,t])=>`<div><dt>${icon(i)}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>`;
+  showModal(family()?'دليل الأهل':'دليل التطبيق',`<div class="guide"><h3>كيف نستخدم التطبيق؟</h3><ol><li>من الرئيسية اضغطوا «ابدأ تمرين اليوم»: تعليمات قصيرة ثم لعبة. يكفي 5–10 دقائق.</li><li>شغّلوا التعليمة أو اقرؤوها مرة واحدة بصوت هادئ، وانتظروا خمس ثوانٍ قبل المساعدة.</li><li>بعد كل تعليمة سجّلوا ما حدث: وحده، أو بمساعدة، أو لم ينفّذ.</li><li>ما أخطأ فيه الطفل يعود مرة ثانية في آخر التمرين، من دون تسجيل.</li><li>في آخر التمرين اضغطوا «تدريبنا اليوم وماذا نفعل في البيت».</li></ol>
+  <h3>نصائح</h3><ul><li>حضّروا الأشياء الحقيقية (كرة، كوب، صندوق) قبل البدء؛ أيقونة الكتاب تذكر ما تحتاجونه.</li><li>المساعدة جزء من التعلّم، فلا تقلقوا منها.</li><li>امدحوا المحاولة، وتوقّفوا عندما يتعب الطفل؛ التقدم محفوظ.</li></ul>
+  <h3>معاني الأيقونات</h3>${list(legend)}${therapist&&!family()?`<h3>للمعالج</h3><ul><li>الأطفال يُضافون من صفحة العيادة فقط ويصلون إلى التطبيق وحدهم.</li><li>المستوى في «حسابات الأطفال»: سهل تعليمتان في اليوم، متوسط 4، متقدم 6. وجولات اللعبة 4 و8 و10.</li><li>محطات الطريق هي أهداف خطة الطفل. من دون خطة: الخطة الجاهزة لمستواه.</li><li>تُتقن المهارة عندما ينفّذ الطفل 8 من آخر 10 تعليمات وحده، في يومين على الأقل.</li><li>في الفرز (33 مهمة): اقرأ مرة واحدة دون نموذج أو تلميح أو بطاقات.</li><li>جدول المقارنة يُفتح من نافذة الحسابات.</li></ul>`:''}</div>`);}
 
  // ---------- Start-up ----------
  // The logo animation plays on a fresh opening only; automatic update reloads skip it.

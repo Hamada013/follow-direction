@@ -7,7 +7,7 @@ fs.writeFileSync(path.join(root,'assets/audio/MAPPING.txt'),'OPTIONAL ARABIC REC
  +'\n\nMINI-GAME PROMPTS — 301 onwards. Read each once, cheerfully and clearly.\n\n'+games.flatMap(g=>g.rounds.map(r=>`${r.audio}.mp3 | لعبة: ${g.title} | ${bank.groups.find(x=>x.id===g.group).label}\n${r.prompt}`)).join('\n\n')
  +`\n\nPRAISE — played on the "أحسنت!" screens at the end of a mini-game and of a day. Warm and short.\n\n${PRAISE.audio}.mp3 | مديح | نهاية اللعبة واليوم\n${PRAISE.prompt}\n`);
 fs.writeFileSync(path.join(root,'assets/images/MAPPING.txt'),'OPTIONAL OBJECT PICTURES — UTF-8\nSquare isolated recognizable objects, uncluttered background, no letters or numbers. Built-in SVGs remain available if absent.\n\n'+Object.entries(bank.objects).map(([key,o])=>`${o.image}.webp | ${key} | ${o.label}`).join('\n')+'\n\nShapes, colors, sizes and sets of 1–3 objects are drawn in code and need no external media.\nUse real toys for spatial, play and conditional tasks; materials are shown in the book-icon dialog.\n');
-const media=walk('assets').filter(f=>/^assets\/(audio\/\d{3}\.mp3|images\/\d{3}\.webp)$/.test(f));
+const media=walk('assets').filter(f=>/^assets\/(audio\/(g\/)?\d{3}\.mp3|images\/\d{3}\.webp)$/.test(f));
 fs.writeFileSync(path.join(root,'assets/media.js'),'window.FollowMedia='+JSON.stringify(media.sort())+';\n');
 const files=['index.html','manifest.webmanifest',...walk('assets').filter(f=>!f.endsWith('.txt')&&!/(^|\/)\./.test(f))].sort().map(url=>({url,hash:hash(fs.readFileSync(path.join(root,url)))}));
 const workerHash=hash(fs.readFileSync(path.join(root,'sw.js')));

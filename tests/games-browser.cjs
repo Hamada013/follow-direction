@@ -34,6 +34,7 @@ const rounds=new Map(GB.games.flatMap(g=>g.rounds.map(r=>[r.audio,{...r,type:g.t
   }
   // The app's own tab bar is hidden behind the shared footer, so its buttons are pressed from the page.
   const tab=name=>page.evaluate(n=>[...document.querySelectorAll('#tabbar button')].find(b=>b.getAttribute('aria-label')===n).click(),name);
+  const ROUNDS=4; // the easy level
   // APP_GAMES=a-b plays only those games (parts can run side by side).
   const [from,to]=(process.env.APP_GAMES||`1-${GB.games.length}`).split('-').map(Number),chosen=GB.games.slice(from-1,to);
   await tab('الألعاب');
@@ -42,22 +43,24 @@ const rounds=new Map(GB.games.flatMap(g=>g.rounds.map(r=>[r.audio,{...r,type:g.t
    if(g.type==='find'){// A wrong choice shakes and does not advance the round.
     const id=await page.locator('.stage').getAttribute('data-round'),r=rounds.get(id),wrong=r.options.find(o=>o!==r.steps[0].tap);
     await page.locator(`.stage [data-id="${wrong}"]`).click();assert.equal(await page.locator('.stage').getAttribute('data-round'),id);assert.equal(await page.locator('.game-stars .on').count(),0);}
-   for(let i=0;i<GB.ROUNDS_PER_PLAY;i++)await playRound();
+   for(let i=0;i<ROUNDS;i++)await playRound();
+   if(g.type==='find'){await page.locator('.again-tag').waitFor();await playRound();}
    await page.locator('.game-done').waitFor();await noOverflow();await page.getByRole('button',{name:'تم',exact:true}).click();await page.locator('.game-grid').waitFor();
   }
   const played=await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('follow-direction-children-v1'));return d.children.find(c=>c.id===d.active).games;});
-  assert.equal(played.length,chosen.length);assert.ok(played.every(g=>g.rounds===GB.ROUNDS_PER_PLAY&&g.firstTry<=GB.ROUNDS_PER_PLAY));
-  if(played.some(g=>g.group==='objects'))assert.equal(played.find(g=>g.group==='objects').firstTry,GB.ROUNDS_PER_PLAY-1,'The round with a wrong first tap is not a first-try success');
+  assert.equal(played.length,chosen.length);assert.ok(played.every(g=>g.rounds===ROUNDS&&g.firstTry<=ROUNDS));
+  if(played.some(g=>g.group==='objects'))assert.equal(played.find(g=>g.group==='objects').firstTry,ROUNDS-1,'The round with a wrong first tap is not a first-try success');
 
-  // Day 1 of the plan: five practice directions, picture help recorded as help, then the day's game.
+  // Day 1 of the plan: two practice directions (easy level), picture help recorded as help, then the day's game.
   const child=()=>page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('follow-direction-children-v1'));return d.children.find(c=>c.id===d.active);});
   await tab('الرئيسية');await page.getByRole('button',{name:'ابدأ تمرين اليوم',exact:true}).click();
   await page.getByRole('button',{name:'عرض بطاقات مصوّرة (مساعدة)'}).click();await page.locator('.pic-card').first().waitFor();
-  for(let i=0;i<5;i++)await page.getByRole('button',{name:'استجابة مستقلة',exact:true}).click();
-  const s1=(await child()).sessions.at(-1);assert.equal(s1.items.length,5);assert.equal(s1.day,0);
-  assert.deepEqual(s1.results.map(r=>r.outcome),['help','independent','independent','independent','independent']);
+  for(let i=0;i<2;i++)await page.getByRole('button',{name:'استجابة مستقلة',exact:true}).click();
+  await page.locator('.task.again').waitFor();await page.getByRole('button',{name:'تم، التالي',exact:true}).click();
+  const s1=(await child()).sessions.at(-1);assert.equal(s1.items.length,2);assert.equal(s1.day,0);
+  assert.deepEqual(s1.results.map(r=>r.outcome),['help','independent']);
   await page.locator('.day-step.now').click();await page.waitForTimeout(300);if(await page.locator('.interlude').count())await page.locator('.interlude .ring-go').click();
-  for(let i=0;i<GB.ROUNDS_PER_PLAY;i++)await playRound();await page.getByRole('button',{name:'تم',exact:true}).click();
+  for(let i=0;i<ROUNDS;i++)await playRound();await page.getByRole('button',{name:'تم',exact:true}).click();
   const done=(await child()).program.done;assert.ok(done['0:0']&&done['0:1'],'Both steps of day 1 are saved');
   // The day ends with a well-done window.
   await page.locator('#modal .cheer').waitFor();await page.locator('#modal').getByRole('button',{name:'تم',exact:true}).click();
