@@ -336,5 +336,8 @@
  let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(view==='road'&&store?.active()&&!document.querySelector('dialog[open]'))road();},150);});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&audio){audio.pause();audio=null;}});window.addEventListener('pagehide',stop);
  window.addEventListener('storage',e=>{if(e.key===M.KEY){stop();alert('تغيّرت البيانات في نافذة أخرى. أعد فتح التطبيق للمتابعة.');app.querySelectorAll('button').forEach(b=>b.disabled=true);}});
- try{store=new M.Store(localStorage,B);render();splash(()=>{if(!store.active())profiles();});}catch(e){toolbar();app.innerHTML='<section class="card"><h1>تعذّر فتح الحسابات</h1><p>لم تُحذف البيانات. تحقق من إتاحة التخزين في المتصفح.</p><button id="recover-data" class="primary">حفظ البيانات الحالية</button></section>';$('#recover-data').onclick=()=>run(()=>download('follow-direction-recovery.txt',localStorage.getItem(M.KEY)||'', 'text/plain'));alert(e.message);}
+ // Boy or girl and the date of birth come from the clinic board (assets/suite-child.js).
+ const fromBoard=()=>{const c=store?.active(),p=window.SuiteChild?.of(c?.name);if(!c||!p)return;const g={male:'boy',female:'girl'}[p.gender],next={...(g&&g!==c.gender?{gender:g}:{}),...(p.birth&&p.birth!==c.birth?{birth:p.birth}:{})};if(Object.keys(next).length)try{store.setProfile(c.id,next);}catch{}};
+ addEventListener('suite-child',fromBoard);
+ try{store=new M.Store(localStorage,B);fromBoard();render();splash(()=>{if(!store.active())profiles();});}catch(e){toolbar();app.innerHTML='<section class="card"><h1>تعذّر فتح الحسابات</h1><p>لم تُحذف البيانات. تحقق من إتاحة التخزين في المتصفح.</p><button id="recover-data" class="primary">حفظ البيانات الحالية</button></section>';$('#recover-data').onclick=()=>run(()=>download('follow-direction-recovery.txt',localStorage.getItem(M.KEY)||'', 'text/plain'));alert(e.message);}
 })();
