@@ -10,7 +10,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #splash{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:radial-gradient(ellipse at 20% 10%,#e8f5ed 0,transparent 55%),radial-gradient(ellipse at 90% 80%,#ecf5fc 0,transparent 55%),#f8fafc;transition:opacity .35s}
 #splash.leave{opacity:0;pointer-events:none}
 .splash-inner{text-align:center;padding:16px}
-.splash-inner img{width:min(180px,40vw);height:auto;border-radius:36px;animation:logo-in 1s cubic-bezier(.2,1.4,.4,1) both;box-shadow:0 18px 40px #22445a18}
+.splash-inner img{width:min(180px,40vw);height:auto;animation:logo-in 1s cubic-bezier(.2,1.4,.4,1) both}
 .splash-title{margin:22px 0 6px;font-size:clamp(28px,5vw,40px);font-weight:800;animation:rise .6s .45s both}
 .splash-inner p{color:#5c7285;font-size:20px;animation:rise .6s .7s both}
 .splash-dots{display:flex;gap:8px;justify-content:center}
