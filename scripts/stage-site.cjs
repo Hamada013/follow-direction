@@ -8,13 +8,13 @@ const tracked=cp.execFileSync('git',['ls-files','-z'],{cwd:root}).toString().spl
 // The release lists every offline file, including numbered media that may be added later.
 const context={self:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'release.js'),'utf8'),context);
 const release=context.self.FD_RELEASE;
-if(release.workerHash!==sha(fs.readFileSync(path.join(root,'sw.js'))))throw Error('Stale worker: run scripts/build-pwa.cjs');
 let total=0;
-for(const file of new Set([...tracked,...release.files.map(f=>f.url)])){
+for(const file of new Set([...tracked,...release.shell,...release.media.map(m=>m[0])])){
  const parts=file.split('/');if(parts.some(p=>omitted.has(p))||names.has(parts.at(-1)))continue;
  const source=path.join(root,file);if(!fs.existsSync(source))continue;
  const target=path.join(out,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);total++;
 }
-for(const file of release.files)if(file.hash!==sha(fs.readFileSync(path.join(out,file.url))))throw Error('Stale offline file: '+file.url);
+for(const f of release.shell)if(!fs.existsSync(path.join(out,f)))throw Error('Missing offline file: '+f);
+for(const [f,h] of release.media)if(h!==sha(fs.readFileSync(path.join(out,f))).slice(0,10))throw Error('Stale offline file: '+f);
 fs.writeFileSync(path.join(out,'.nojekyll'),'');
 console.log(`Pages artifact: ${total} files in output/pages; offline release ${release.version} verified.`);

@@ -1,14 +1,16 @@
-(()=>{
- let registration,ready,setupError,accepted=false,offered=false,reloading=false;
- const dialog=document.createElement('dialog');dialog.setAttribute('aria-labelledby','offline-title');dialog.innerHTML='<div class="dialog-head"><h2 id="offline-title">تنزيل</h2><button aria-label="إغلاق">×</button></div><button class="primary" id="download-content">تنزيل</button><progress class="download-progress" value="0" max="100" aria-label="تقدم التنزيل"></progress><p data-percent>0%</p><p role="alert" hidden></p>';document.body.append(dialog);dialog.querySelector('.dialog-head button').onclick=()=>dialog.close();
- const waitWorker=reg=>new Promise((resolve,reject)=>{if(reg.active){resolve(reg.active);return;}const worker=reg.installing||reg.waiting;if(!worker){reject(Error('لا يوجد عامل تنزيل.'));return;}const timer=setTimeout(()=>reject(Error('انتهت مهلة التنزيل. حاول مجددًا.')),45000);const check=()=>{if(worker.state==='activated'){clearTimeout(timer);resolve(worker);}else if(worker.state==='redundant'){clearTimeout(timer);reject(Error('تعذّر تنزيل جميع الملفات. حاول مجددًا.'));}};worker.addEventListener('statechange',check);check();});
- async function setup(){if(!('serviceWorker'in navigator))throw Error('افتح التطبيق عبر HTTPS أو خادم محلي.');const reg=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});registration=reg;
-  const offer=()=>{if(!reg.waiting||!navigator.serviceWorker.controller||offered)return;offered=true;const d=document.createElement('dialog');d.setAttribute('aria-label','تحديث التطبيق');d.innerHTML='<h2>تحديث متاح</h2><div class="dialog-actions"><button class="primary" data-update>تحديث الآن</button><button data-later>لاحقًا</button></div>';d.querySelector('[data-update]').onclick=()=>{accepted=true;reg.waiting?.postMessage({type:'ACTIVATE'});d.close();};d.querySelector('[data-later]').onclick=()=>d.close();document.body.append(d);const show=()=>{if(!document.querySelector('dialog[open]'))d.showModal();else setTimeout(show,800);};show();};
-  offer();reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed')offer();});});reg.update().catch(()=>{});return waitWorker(reg);
- }
- if('serviceWorker'in navigator){let initial=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;if(initial||accepted){reloading=true;try{sessionStorage.setItem('fd-skip-splash','1');}catch{}location.reload();}else initial=navigator.serviceWorker.controller;});}
- function begin(){ready=setup();ready.catch(e=>{setupError=e;});return ready;}
- begin();
- dialog.querySelector('#download-content').onclick=async()=>{const b=dialog.querySelector('#download-content'),error=dialog.querySelector('[role=alert]');error.hidden=true;b.disabled=true;try{if(setupError){setupError=null;begin();}const worker=await ready;const channel=new MessageChannel();await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('تعذّر إكمال التنزيل. حاول مجددًا.')),50000);channel.port1.onmessage=e=>{if(e.data.error){clearTimeout(timeout);reject(Error('بعض الملفات غير متاحة. أعد فتح التطبيق مع اتصال بالإنترنت.'));}else{const n=e.data.percent;dialog.querySelector('progress').value=n;dialog.querySelector('[data-percent]').textContent=n+'%';if(n===100){clearTimeout(timeout);channel.port1.close();resolve();}}};worker.postMessage({type:'CHECK_OFFLINE'},[channel.port2]);});}catch(e){error.textContent=e.message;error.hidden=false;}finally{b.disabled=false;}};
- window.FollowOffline={open(){dialog.showModal();}};
+/* Offline copy (sw.js). Off on a local preview, so edits show at once. */
+(() => {
+    'use strict';
+    if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+    let reloading = false, had = !!navigator.serviceWorker.controller; // the very first worker is not a new version
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } had = true; });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(registration => {
+        // A new version is offered on the home screen (assets/update-note.js), never in the middle of a day; «تحديث» lets it take over.
+        const offer = () => { if (registration.waiting && navigator.serviceWorker.controller && window.UpdateNote) UpdateNote.offer(() => registration.waiting ? registration.waiting.postMessage('ACTIVATE') : location.reload()); };
+        const follow = worker => worker?.addEventListener('statechange', () => { if (worker.state === 'installed') offer(); });
+        // Pictures and voices are fetched quietly after the app opened.
+        const fill = () => navigator.serviceWorker.ready.then(r => { if (navigator.onLine) r.active?.postMessage('FILL'); }); setTimeout(fill, 4000); addEventListener('online', fill);
+        offer(); follow(registration.installing); registration.addEventListener('updatefound', () => follow(registration.installing));
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
+    }).catch(() => {});
 })();

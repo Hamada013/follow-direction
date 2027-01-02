@@ -1,16 +1,14 @@
 {
   "name": "follow-direction",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "build": "node scripts/build-pwa.cjs",
+    "check": "node scripts/build-pwa.cjs --check",
     "stage": "node scripts/stage-site.cjs",
-    "test": "node tests/model.cjs && node tests/pictures.cjs && node tests/program.cjs && node tests/goals.cjs && node tests/level.cjs",
-    "test:browser": "node tests/browser.cjs",
-    "test:updates": "node tests/updates.cjs",
-    "test:links": "node tests/one-way-links.cjs",
-    "test:games": "node tests/games-browser.cjs",
-    "recording-pdf": "node scripts/build-recording-pdf.cjs"
+    "test": "node tests/model.cjs",
+    "test:browser": "node tests/pages.cjs && node tests/offline.cjs",
+    "test:practice": "node tests/play.cjs ar && node tests/play.cjs en webkit 844 390"
   },
   "devDependencies": {
     "playwright": "1.56.1"
